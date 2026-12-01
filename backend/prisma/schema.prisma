@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String        @id @default(uuid())
+  email            String        @unique
+  name             String
+  passwordHash     String
+  stripeCustomerId String?       @unique
+  createdAt        DateTime      @default(now())
+  subscription     Subscription? 
+
+  @@map("users")
+}
+
+model Subscription {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  user                 User     @relation(fields: [userId], references: [id])
+  stripeSubscriptionId String   @unique
+  stripePriceId        String
+  status               String   // ex: "active", "canceled", "past_due", "incomplete"
+  currentPeriodEnd     DateTime
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("subscriptions")
+}
+
+// Tabela fundamental para garantir IDEMPOTÊNCIA nos Webhooks da Stripe
+model ProcessedEvent {
+  id          String   @id @default(uuid())
+  eventId     String   @unique // ID único do evento gerado pela Stripe (ex: evt_12345)
+  type        String   // ex: "checkout.session.completed"
+  processedAt DateTime @default(now())
+
+  @@map("processed_events")
+}
